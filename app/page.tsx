@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { api, base64ToBlob, downloadBlob, fileToBase64, formatDate, formatSize, MAX_BYTES, type ItemMeta, type Kind } from '@/lib/client'
+import { api, base64ToBlob, downloadBlob, fileToBase64, formatDate, formatSize, MAX_BYTES, tryDownload, type ItemMeta, type Kind } from '@/lib/client'
 import { csvToWorkbook, docxToHtml, emptyWorkbook, xlsxToWorkbook } from '@/lib/convert'
 import { emptyDeck } from '@/components/slides-model'
 
@@ -83,10 +83,11 @@ export default function Home() {
     load()
   }
 
-  async function download(it: ItemMeta) {
-    const full = await api.get(it.id)
-    downloadBlob(base64ToBlob(full.content, full.mime || ''), full.title)
-  }
+  const download = (it: ItemMeta) =>
+    tryDownload(`descargar "${it.title}"`, async () => {
+      const full = await api.get(it.id)
+      downloadBlob(base64ToBlob(full.content, full.mime || ''), full.title)
+    })
 
   async function logout() {
     await fetch('/api/logout', { method: 'POST' })

@@ -76,6 +76,7 @@ Usa **draw.io (diagrams.net)**, el editor de diagramas open source más parecido
 
 - **Neon Free**: 0.5 GB de almacenamiento. Alcanza para miles de documentos; las imágenes incrustadas y los archivos subidos son lo que más ocupa.
 - **Vercel**: cada guardado/subida puede pesar como máximo ~4.5 MB. Por eso los archivos sueltos (y los .vsdx que subes) tienen un límite de ~2.9 MB y la app avisa si insertas imágenes grandes.
+  Las descargas (.docx, .xlsx, .pptx, .drawio…) se generan en tu navegador, así que no tienen ese límite.
 - La importación/exportación de Office conserva contenido, tablas, negritas, colores básicos y fórmulas, pero no todo el formato avanzado de Word/Excel/PowerPoint (macros, gráficos de Excel, animaciones, etc.).
 - Es para **una sola persona**: no hay edición simultánea con otras personas.
 

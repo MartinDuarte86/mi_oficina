@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, downloadBlob, makeSaver, safeName, type Item } from '@/lib/client'
+import { api, downloadBlob, makeSaver, safeName, tryDownload, type Item } from '@/lib/client'
 import { TopBar, useUnloadGuard, type SaveState } from './TopBar'
 import { newSlide, parseDeck, THEMES, type Deck, type Layout, type Slide } from './slides-model'
 
@@ -85,7 +85,7 @@ export default function SlidesEditor({ item }: { item: Item }) {
     await api.update(item.id, { title: t })
   }
 
-  async function exportPptx() {
+  const exportPptx = () => tryDownload('descargar el .pptx', async () => {
     const PptxGenJS = (await import('pptxgenjs')).default
     const p = new PptxGenJS()
     p.layout = 'LAYOUT_WIDE' // 13.33 x 7.5 in
@@ -115,7 +115,7 @@ export default function SlidesEditor({ item }: { item: Item }) {
     }
     const blob = (await p.write({ outputType: 'blob' })) as Blob
     downloadBlob(blob, `${safeName(title)}.pptx`)
-  }
+  })
 
   // Navegación en modo presentación
   useEffect(() => {

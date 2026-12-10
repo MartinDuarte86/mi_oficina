@@ -1,7 +1,7 @@
 'use client'
 import { use, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { api, base64ToBlob, downloadBlob, type Item } from '@/lib/client'
+import { api, base64ToBlob, downloadBlob, tryDownload, type Item } from '@/lib/client'
 
 const DocEditor = dynamic(() => import('@/components/DocEditor'), { ssr: false })
 const SheetEditor = dynamic(() => import('@/components/SheetEditor'), { ssr: false })
@@ -32,7 +32,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="wrap">
       <h2>{item.title}</h2>
-      <button className="btn primary" onClick={() => downloadBlob(base64ToBlob(item.content, item.mime || ''), item.title)}>Descargar</button>{' '}
+      <button className="btn primary" onClick={() => tryDownload(`descargar "${item.title}"`, () => downloadBlob(base64ToBlob(item.content, item.mime || ''), item.title))}>Descargar</button>{' '}
       <a className="btn" href="/">← Volver</a>
     </main>
   )

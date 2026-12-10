@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, base64ToBlob, downloadBlob, fileToBase64, makeSaver, MAX_BYTES, safeName, type Item } from '@/lib/client'
+import { api, base64ToBlob, downloadBlob, fileToBase64, makeSaver, MAX_BYTES, safeName, tryDownload, type Item } from '@/lib/client'
 import { TopBar, useUnloadGuard, type SaveState } from './TopBar'
 
 /**
@@ -115,18 +115,20 @@ export default function DiagramEditor({ item }: { item: Item }) {
     await api.update(item.id, { title: t })
   }
 
-  async function exportAs(format: 'xmlsvg' | 'xmlpng') {
-    const r = await request({ action: 'export', format, spinKey: 'export', border: 10 })
-    if (!r.data) return alert(r.error || 'No se pudo exportar')
-    const [head, b64] = r.data.split(',')
-    const mime = head.slice(5).split(';')[0]
-    const blob = head.includes(';base64') ? base64ToBlob(b64, mime) : new Blob([decodeURIComponent(b64)], { type: mime })
-    downloadBlob(blob, `${safeName(title)}.${format === 'xmlsvg' ? 'svg' : 'png'}`)
-  }
+  const exportAs = (format: 'xmlsvg' | 'xmlpng') =>
+    tryDownload(`descargar el ${format === 'xmlsvg' ? 'SVG' : 'PNG'}`, async () => {
+      const r = await request({ action: 'export', format, spinKey: 'export', border: 10 })
+      if (!r.data) throw new Error(r.error || 'El editor no devolvió la imagen')
+      const [head, b64] = r.data.split(',')
+      const mime = head.slice(5).split(';')[0]
+      const blob = head.includes(';base64') ? base64ToBlob(b64, mime) : new Blob([decodeURIComponent(b64)], { type: mime })
+      downloadBlob(blob, `${safeName(title)}.${format === 'xmlsvg' ? 'svg' : 'png'}`)
+    })
 
-  function exportDrawio() {
-    downloadBlob(new Blob([xmlRef.current], { type: 'application/xml' }), `${safeName(title)}.drawio`)
-  }
+  const exportDrawio = () =>
+    tryDownload('descargar el .drawio', () => {
+      downloadBlob(new Blob([xmlRef.current], { type: 'application/xml' }), `${safeName(title)}.drawio`)
+    })
 
   function importFile() {
     const input = document.createElement('input')
