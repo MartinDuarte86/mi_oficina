@@ -10,7 +10,7 @@ import Image from '@tiptap/extension-image'
 import { TaskList } from '@tiptap/extension-task-list'
 import { TaskItem } from '@tiptap/extension-task-item'
 import { Placeholder } from '@tiptap/extension-placeholder'
-import { api, downloadBlob, makeSaver, safeName, type Item } from '@/lib/client'
+import { api, downloadBlob, makeSaver, safeName, tryDownload, type Item } from '@/lib/client'
 import { docxToHtml, htmlToDocx } from '@/lib/convert'
 import { TopBar, useUnloadGuard, type SaveState } from './TopBar'
 
@@ -74,15 +74,17 @@ export default function DocEditor({ item }: { item: Item }) {
     await api.update(item.id, { title: t })
   }
 
-  async function exportDocx() {
-    if (!editor) return
-    downloadBlob(await htmlToDocx(editor.getHTML(), title), `${safeName(title)}.docx`)
-  }
-  function exportHtml() {
-    if (!editor) return
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${editor.getHTML()}</body></html>`
-    downloadBlob(new Blob([html], { type: 'text/html' }), `${safeName(title)}.html`)
-  }
+  const exportDocx = () =>
+    tryDownload('descargar el .docx', async () => {
+      if (!editor) return
+      downloadBlob(await htmlToDocx(editor.getHTML(), title), `${safeName(title)}.docx`)
+    })
+  const exportHtml = () =>
+    tryDownload('descargar el HTML', () => {
+      if (!editor) return
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${editor.getHTML()}</body></html>`
+      downloadBlob(new Blob([html], { type: 'text/html' }), `${safeName(title)}.html`)
+    })
   async function importDocx() {
     const input = document.createElement('input')
     input.type = 'file'

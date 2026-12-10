@@ -4,7 +4,7 @@ import { createUniver, LocaleType, mergeLocales } from '@univerjs/presets'
 import { UniverSheetsCorePreset } from '@univerjs/preset-sheets-core'
 import esES from '@univerjs/preset-sheets-core/locales/es-ES'
 import '@univerjs/preset-sheets-core/lib/index.css'
-import { api, downloadBlob, makeSaver, safeName, type Item } from '@/lib/client'
+import { api, downloadBlob, makeSaver, safeName, tryDownload, type Item } from '@/lib/client'
 import { emptyWorkbook, workbookToXlsx, xlsxToWorkbook, type WorkbookData } from '@/lib/convert'
 import { TopBar, useUnloadGuard, type SaveState } from './TopBar'
 
@@ -67,11 +67,12 @@ export default function SheetEditor({ item }: { item: Item }) {
     await api.update(item.id, { title: t })
   }
 
-  async function exportXlsx() {
-    downloadBlob(await workbookToXlsx(snapshot()), `${safeName(title)}.xlsx`)
-  }
+  const exportXlsx = () =>
+    tryDownload('descargar el .xlsx', async () => {
+      downloadBlob(await workbookToXlsx(snapshot()), `${safeName(title)}.xlsx`)
+    })
 
-  function exportCsv() {
+  const exportCsv = () => tryDownload('descargar el .csv', () => {
     const wb = snapshot()
     const sh = wb.sheets[wb.sheetOrder[0]]
     const rows = Object.keys(sh.cellData ?? {}).map(Number)
@@ -89,7 +90,7 @@ export default function SheetEditor({ item }: { item: Item }) {
       lines.push(line.join(','))
     }
     downloadBlob(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }), `${safeName(title)}.csv`)
-  }
+  })
 
   function importXlsx() {
     const input = document.createElement('input')

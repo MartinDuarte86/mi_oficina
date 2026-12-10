@@ -9,13 +9,35 @@ export async function docxToHtml(buf: ArrayBuffer): Promise<string> {
 }
 
 /* ---------------- HTML → Word (.docx) ---------------- */
+// El .docx se genera en el navegador (versión "browser" de @turbodocx/html-to-docx).
+// Así no depende de la función de Vercel, que rechaza peticiones y respuestas de más de ~4.5 MB
+// (un documento con imágenes las supera fácilmente). Si falla, se intenta por el servidor.
 export async function htmlToDocx(html: string, title: string): Promise<Blob> {
+  const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${html}</body></html>`
+  const mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  try {
+    const HTMLtoDOCX = (await import('@turbodocx/html-to-docx')).default
+    const out = (await HTMLtoDOCX(doc, null, { title: title || 'Documento', table: { row: { cantSplit: true } }, imageProcessing: { svgHandling: 'native', suppressSharpWarning: true } })) as unknown
+    if (out instanceof Blob) return out.type ? out : new Blob([out], { type: mime })
+    if (out instanceof ArrayBuffer || ArrayBuffer.isView(out)) return new Blob([out as BlobPart], { type: mime })
+    throw new Error('Resultado inesperado del conversor')
+  } catch (e) {
+    console.warn('Conversión a .docx en el navegador falló, se intenta en el servidor:', e)
+  }
   const r = await fetch('/api/export/docx', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ html, title }),
   })
-  if (!r.ok) throw new Error('No se pudo generar el .docx')
+  if (!r.ok) {
+    const msg =
+      r.status === 413
+        ? 'el documento es demasiado grande para el servidor (límite ~4.5 MB)'
+        : r.status === 401
+          ? 'la sesión expiró, vuelve a entrar'
+          : `error ${r.status}`
+    throw new Error(`No se pudo generar el .docx: ${msg}`)
+  }
   return r.blob()
 }
 

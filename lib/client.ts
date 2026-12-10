@@ -44,10 +44,26 @@ export function downloadBlob(blob: Blob, filename: string) {
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  a.rel = 'noopener'
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
+  // Se libera tarde: si el navegador pregunta dónde guardar, el enlace debe seguir vivo mientras tanto.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/**
+ * Ejecuta una acción de exportar/descargar y, si falla, se lo dice al usuario
+ * en vez de fallar en silencio (antes el botón parecía no hacer nada).
+ */
+export async function tryDownload(what: string, fn: () => void | Promise<void>) {
+  try {
+    await fn()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error(`Error al ${what}:`, e)
+    alert(`No se pudo ${what}.\n${msg}`)
+  }
 }
 
 export function safeName(title: string) {
